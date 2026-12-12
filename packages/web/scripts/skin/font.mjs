@@ -407,13 +407,35 @@ export function makeLabelFont() {
     Ú: 'U',
     Ç: 'C',
   })) {
-    add(ch, LABEL_UPPER[plain]);
+    add(ch, LABEL_UPPER[plain], ch === 'Ó' ? '..##' : '');
   }
   for (const [ch, rows] of Object.entries(TINY)) {
     if (/[A-Z]/.test(ch)) continue;
     add(ch, rows);
   }
   add('…', '...../...../...../...../#.#.#');
+
+  // Append Polish glyphs so the existing atlas coordinates stay stable.
+  for (const [ch, [base, accent]] of Object.entries({
+    Ć: ['C', '..##'],
+    Ń: ['N', '..##'],
+    Ś: ['S', '..##'],
+    Ź: ['Z', '..##'],
+    Ż: ['Z', '.#..'],
+    ć: ['c', '..#'],
+    ń: ['n', '..#'],
+    ś: ['s', '..#'],
+    ź: ['z', '..#'],
+    ż: ['z', '.#.'],
+  })) {
+    add(ch, LABEL_UPPER[base] ?? LABEL_LOWER[base], accent);
+  }
+  add('Ą', `${LABEL_UPPER.A}/...#/..##`);
+  add('Ę', `${LABEL_UPPER.E}/..#/.##`);
+  add('ą', `${LABEL_LOWER.a}/..#/.##`);
+  add('ę', `${LABEL_LOWER.e}/..#/.##`);
+  add('Ł', '#.#/##./#../#../###');
+  add('ł', '#../#.#/##./#../.##');
 
   const cell = 6;
   const cols = 16;

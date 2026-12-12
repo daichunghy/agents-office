@@ -128,6 +128,18 @@ describe('tag text', () => {
     expect(labelText('Generalista Especial', 10)).toBe('Generalis…');
   });
 
+  it('keeps Polish accents only when the active label font has them', () => {
+    const letters = 'ĄĆĘŁŃÓŚŹŻąćęłńóśźż';
+    const glyphs = Object.fromEntries(Array.from(letters, (ch) => [ch.charCodeAt(0), {}]));
+    const name = 'Zażółć gęślą';
+    expect(labelText(letters, 20, glyphs)).toBe(letters);
+    expect(labelText(name.normalize('NFD'), 40, glyphs)).toBe(name);
+    expect(labelText('AĄĆĘ'.normalize('NFD'), 3, glyphs)).toBe('AĄ…');
+    expect(labelText('ĘĄŁŹŻ', 20, {})).toBe('EA?ZZ');
+    expect(labelText('Você, ação', 20, glyphs)).toBe('Você, ação');
+    expect(labelText('a😀b', 20, glyphs)).toBe('a?b');
+  });
+
   it('upper-cases plain ASCII for the tiny font', () => {
     expect(tagText('Aguarda você…', 20)).toBe('AGUARDA VOCE.');
   });

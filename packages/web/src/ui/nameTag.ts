@@ -55,9 +55,15 @@ const ACTION_H = 8;
 /** Accented letters the label font draws; other accents fall back to the plain letter. */
 const LABEL_ACCENTS = new Set('áàâãéêíóôõúç');
 
+const POLISH_LABEL = new Set('ĄĆĘŁŃÓŚŹŻąćęłńóśźż');
+type LabelGlyphs = Readonly<Partial<Record<number, unknown>>>;
+
 /** Mixed-case text for the label font (printable ASCII, its accents, `·` and `…`). */
-export function labelText(text: string, max: number): string {
-  const chars = Array.from(text.replace(/\s+/g, ' ').trim()).map((ch) => {
+export function labelText(text: string, max: number, glyphs?: LabelGlyphs): string {
+  const input = glyphs ? text.normalize('NFC') : text;
+  const chars = Array.from(input.replace(/\s+/g, ' ').trim()).map((ch) => {
+    // The active skin can provide a label font without the new Polish glyphs.
+    if (glyphs && POLISH_LABEL.has(ch) && glyphs[ch.charCodeAt(0)]) return ch;
     if ((ch >= ' ' && ch <= '~') || ch === '·' || ch === '…' || LABEL_ACCENTS.has(ch)) return ch;
     const plain = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return plain.length === 1 && plain >= ' ' && plain <= '~' ? plain : '?';
@@ -114,6 +120,7 @@ export class NameTag {
   private readonly detail: Phaser.GameObjects.BitmapText;
   /** The skin has the mixed-case label font (else names fall back to the tiny/main font). */
   private readonly label: boolean;
+  private readonly labelGlyphs: LabelGlyphs | undefined;
   private key = '';
   private width = 0;
   private height = NAME_H + 2;
@@ -128,6 +135,7 @@ export class NameTag {
     this.label = scene.cache.bitmapFont.exists(SKIN_KEYS.fontLabel);
     const tiny = smallFont ? SKIN_KEYS.fontSmall : SKIN_KEYS.font;
     const labelFont = this.label ? SKIN_KEYS.fontLabel : tiny;
+    this.labelGlyphs = this.label ? scene.cache.bitmapFont.get(labelFont)?.data.chars : undefined;
     const text = (font: string, tint: number) =>
       scene.add
         .bitmapText(0, 0, font, '')
@@ -150,7 +158,7 @@ export class NameTag {
     const roleLabel = content.role ?? ROLE_TAG[content.profession];
     const name = content.name ?? roleLabel;
     const detail = this.label
-      ? labelText(content.detail, TAG_DETAIL_MAX)
+      ? labelText(content.detail, TAG_DETAIL_MAX, this.labelGlyphs)
       : tagText(content.detail, TAG_DETAIL_MAX);
     const color = content.color ?? ROLE_COLOR[content.profession];
     const statusColor = content.status ? STATUS_COLOR[content.status] : color;
@@ -159,7 +167,7 @@ export class NameTag {
     const key = `${name}|${roleLabel}|${statusText}|${detail}|${color}|${statusColor}|${nameOnly}`;
     if (key === this.key) return;
     this.key = key;
-    this.name.setText(this.label ? labelText(name, 16) : tagText(name, 16));
+    this.name.setText(this.label ? labelText(name, 16, this.labelGlyphs) : tagText(name, 16));
     this.role.setText(tagText(roleLabel, 12));
     this.status.setText(statusText ? `· ${statusText}` : '');
     this.detail.setText(detail);
